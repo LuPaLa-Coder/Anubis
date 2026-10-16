@@ -1,149 +1,150 @@
 # Anubis Agent Suite — Installation Guide
 
-Covers all five skills: `Anubis`, `Anubis-devops`, `Anubis-Arch`,
-`Anubis-Runtime`, `Anubis-GreenOps`. One installer, one runtime package.
+Covers all five agents: `Anubis`, `Anubis-devops`, `Anubis-Arch`,
+`Anubis-Runtime`, `Anubis-GreenOps`, plus the `anubis-sdd-workflow` skill.
+
+## Which method for which tool
+
+| Tool | Method | Includes SDD skill |
+|------|--------|--------------------|
+| Claude Code | Plugin | yes |
+| Copilot CLI | Plugin | yes |
+| OpenCode | `install.sh` | yes |
+| Cursor, Windsurf, Codex | `install.sh` | no |
+
+`install.sh` does **not** touch Claude Code or Copilot CLI: they have native
+plugin support, and mixing the two gives duplicate agents.
 
 ## Prerequisites
 
-- One of the supported coding agents: **Claude Code**, **OpenCode**, **GitHub Copilot**, **Cursor**, **Windsurf**, or **OpenAI Codex**
-- **Git** for cloning the repository
+- One of: **Claude Code**, **Copilot CLI**, **OpenCode**, **Cursor**, **Windsurf**, **OpenAI Codex**
+- **Git** for cloning the repository (only for local checkouts)
 - **.NET 8+ SDK** (optional, only if you want to validate samples locally)
 
-## Quick Install (recommended)
+## Plugin — Claude Code and Copilot CLI
 
-### One-line install
+The repository doubles as a plugin marketplace
+(`.claude-plugin/marketplace.json` → `plugin/`). The plugin installs all 5
+agents plus the `anubis-sdd-workflow` skill at once (no per-agent filter).
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash
-```
-
-This installs Anubis in all detected coding agents on your system.
-
-### Selective install
-
-```bash
-# Install only for a specific coding tool
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --agent claude
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --agent opencode
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --agent copilot
-
-# Install only the SDD workflow skill (Claude Code only, ~/.claude/skills/anubis-sdd-workflow/)
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --suite sdd
-
-# Install only one skill of the suite (anubis | devops | arch | runtime | greenops)
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --suite arch
-
-# Local install (project-level .claude directory)
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --local
-
-# With backup of existing configs
-curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --backup
-```
-
-## Claude Code — Native Plugin (alternative to install.sh)
-
-Claude Code can install Anubis as a native plugin, without running any shell
-script. The repository doubles as a plugin marketplace
-(`.claude-plugin/marketplace.json` → `plugin/`).
+Claude Code:
 
 ```
 /plugin marketplace add LuPaLa-Coder/anubis
 /plugin install anubis@anubis-marketplace
 ```
 
-To test a local checkout before pushing:
+Copilot CLI:
+
+```bash
+copilot plugin marketplace add LuPaLa-Coder/anubis
+copilot plugin install anubis@anubis-marketplace
+```
+
+Test a local checkout before pushing (Claude Code):
 
 ```bash
 claude --plugin-dir ./plugin
 ```
 
-This path installs all 5 agents plus the `anubis-sdd-workflow` skill at once (no `--suite` filter, as with
-`install.sh`) and is Claude Code only — for OpenCode, Copilot, Cursor,
-Windsurf or Codex use `install.sh` as described below. The plugin's
-`agents/*.md` are generated from the root `Anubis*.md` files by
-`scripts/build-plugin.sh`; that script must be re-run after editing a root
+The plugin's `agents/*.md` and `skills/` are generated from the root
+`Anubis*.md` files by `scripts/build-plugin.sh`; re-run it after editing a root
 agent file or `references/` / `schemas/` / `examples/`.
 
-## Manual Installation
-
-### 1. Clone the repository
+## Script — OpenCode, Cursor, Windsurf, Codex
 
 ```bash
-git clone https://github.com/LuPaLa-Coder/anubis.git
-cd anubis
+curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash
 ```
 
-### 2. Install per platform
-
-#### Claude Code
-```bash
-mkdir -p ~/.claude/agents
-cp Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md Anubis.GreenOps.md ~/.claude/agents/
-```
-
-The SDD workflow skill (Claude Code only) goes in `skills/`, as `SKILL.md`:
-```bash
-mkdir -p ~/.claude/skills/anubis-sdd-workflow
-cp Anubis.sdd.workflow.md ~/.claude/skills/anubis-sdd-workflow/SKILL.md
-```
-
-#### OpenCode
-```bash
-mkdir -p ~/.config/opencode/agents
-# OpenCode uses its own agent registration; place the files (lowercase,
-# no dots) and configure via opencode.json
-cp Anubis.agent.md ~/.config/opencode/agents/anubis.md
-cp Anubis.devops.md ~/.config/opencode/agents/anubis-devops.md
-cp Anubis.Arch.md ~/.config/opencode/agents/anubis-arch.md
-cp Anubis.Runtime.md ~/.config/opencode/agents/anubis-runtime.md
-cp Anubis.GreenOps.md ~/.config/opencode/agents/anubis-greenops.md
-```
-
-#### GitHub Copilot
-```bash
-mkdir -p ~/.copilot/agents
-cp Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md Anubis.GreenOps.md ~/.copilot/agents/
-```
-
-### 3. Install runtime package
-
-The skills reference `references/` and `schemas/` at runtime, so those
-directories must be installed next to the agent files.
+Installs in every detected tool. Selective install:
 
 ```bash
-# Option A: Use the installer (installs all 5 skills + references/ + schemas/ + examples/)
-./install.sh
+U=https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh
 
-# Option B: Manual copy for a single agent directory
-DEST=~/.claude/agents
-mkdir -p "$DEST"
-cp Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md Anubis.GreenOps.md "$DEST/"
-cp -R references schemas examples "$DEST/"
+# One tool only (opencode | cursor | windsurf | codex)
+curl -fsSL $U | bash -s -- --agent opencode
+
+# One agent of the suite (anubis | devops | arch | runtime | greenops)
+curl -fsSL $U | bash -s -- --suite arch
+
+# Only the SDD skill (OpenCode)
+curl -fsSL $U | bash -s -- --suite sdd
+
+# Back up existing files before overwriting
+curl -fsSL $U | bash -s -- --backup
+
+# Remove everything installed by the script
+curl -fsSL $U | bash -s -- --uninstall
 ```
 
-The installer verifies that the agent files and all required runtime files are
-present and fails if any is missing. Re-running it is safe (idempotent).
+From a checkout use `./install.sh` with the same options; `--dest DIR`
+installs into an arbitrary directory (testing / automation).
 
-### 4. Quick Test
+### What gets installed
+
+| Tool | Agents | Runtime package (`references/` `schemas/` `examples/`) | SDD skill |
+|------|--------|-----------------------------------------------------|-----------|
+| OpenCode | `~/.config/opencode/agents/anubis*.md` | `~/.config/opencode/anubis/` | `~/.config/opencode/skills/anubis-sdd-workflow/` |
+| Cursor | `~/.cursor/agents/` | next to the agents | — |
+| Windsurf | `~/.windsurf/agents/` | next to the agents | — |
+| Codex | `~/.codex/agents/` | next to the agents | — |
+
+OpenCode loads every `.md` under `agents/` recursively, so the runtime
+package lives in a sibling folder and the paths inside the installed agents are
+rewritten to point there. Do not copy `references/` into `agents/` by hand: each
+file would be registered as an agent.
+
+The installer verifies that agent files and all required runtime files exist
+and fails if any is missing. Re-running it is safe (idempotent). Cursor,
+Windsurf and Codex are detected only if their config directory exists
+(`~/.cursor/agents`, `~/.windsurf/agents`, `~/.codex`).
+
+## Verify
 
 ```bash
 # Claude Code
-claude -p "Use Anubis to review this C# code: ..."
+claude plugin list | grep anubis
+
+# Copilot CLI
+copilot plugin list | grep anubis
 
 # OpenCode
-opencode --agent anubis
-
-# GitHub Copilot
-copilot task Anubis --prompt "Review this C# code: ..."
+ls ~/.config/opencode/agents | grep anubis
+ls ~/.config/opencode/skills/anubis-sdd-workflow
 ```
+
+Quick test:
+
+```bash
+claude -p "Use Anubis to review this C# code: ..."   # Claude Code (agent: anubis:Anubis)
+opencode --agent anubis                              # OpenCode
+```
+
+## Migrating from an older script install
+
+Versions before 1.3.1 installed agents into `~/.claude/agents/` and
+`~/.copilot/agents/` (`Anubis.*.md`, `references/`, `schemas/`, `examples/`,
+`.anubis-package`). If you now use the plugin, remove those files, otherwise
+every agent shows up twice. OpenCode: run `./install.sh --uninstall --agent opencode`
+then `./install.sh --agent opencode`; the uninstall also cleans the old
+`agents/references/` location.
 
 ## Troubleshooting
 
-### Agent not appearing in agent list
+### Agent not appearing
 
-1. Verify file exists in the correct agent directory
-2. Check agent registration in your coding tool's configuration
-3. Restart the coding agent
+1. Plugin: `claude plugin list` / `copilot plugin list` must show `anubis@anubis-marketplace` enabled.
+2. Script: the file must exist in the tool's agents directory.
+3. Restart the coding tool.
+
+### Duplicate agents
+
+An old script install coexists with the plugin — see *Migrating* above.
+
+### `references/...` listed as agents (OpenCode)
+
+An older install left the runtime package inside `agents/`. Uninstall and reinstall as above.
 
 ### Agent loads but responds slowly
 

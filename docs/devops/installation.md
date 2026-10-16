@@ -1,132 +1,75 @@
 # Anubis-devops Agent — Installation Guide
 
+Anubis-devops fa parte della suite Anubis: si installa insieme agli altri agenti, non da solo.
+
 ## Prerequisites
 
-- **Copilot CLI** v0.1.0 or higher ([install here](https://github.com/github/copilot-cli))
 - **Azure DevOps account** access (for context only, no credentials needed from you)
 - **Git** for cloning the agent repository
 - **Azure CLI** (optional, for policy validation)
+- Uno tra: **Claude Code**, **Copilot CLI** ([install here](https://github.com/github/copilot-cli)), **OpenCode**, **Cursor**, **Windsurf**, **OpenAI Codex**
 
-## Installation Steps
+## Installation
 
-### 1. Clone or Copy Agent Directory
+### Claude Code
 
-**Option A: Clone the full Agents repository**
-```bash
-git clone https://github.com/your-org/GenAI.git
-cd GenAI/Agents
+```
+/plugin marketplace add LuPaLa-Coder/anubis
+/plugin install anubis@anubis-marketplace
 ```
 
-**Option B: Copy just the Anubis-devops agent**
-```bash
-curl -L https://raw.githubusercontent.com/your-org/GenAI/main/Agents/Anubis-devops.agent.md \
-  -o ~/.copilot/agents/Anubis-devops.agent.md
-```
-
-### 2. Verify Agent File
+### Copilot CLI
 
 ```bash
-ls -la ~/.copilot/agents/ | grep Anubis-devops
-
-# Output should show:
-# Anubis-devops.agent.md
+copilot plugin marketplace add LuPaLa-Coder/anubis
+copilot plugin install anubis@anubis-marketplace
 ```
 
-If the file is not present:
-```bash
-mkdir -p ~/.copilot/agents
-cp ./Anubis-devops.agent.md ~/.copilot/agents/
-```
-
-### 3. Register Agent with Copilot CLI
-
-Update your Copilot CLI configuration:
+### OpenCode, Cursor, Windsurf, Codex
 
 ```bash
-# Edit or create ~/.copilot/config.json
-cat >> ~/.copilot/config.json << 'EOF'
-{
-  "agents": {
-    "Anubis-devops": {
-      "path": "~/.copilot/agents/Anubis-devops.agent.md",
-      "enabled": true,
-      "model": "<your-available-model>"
-    }
-  }
-}
-EOF
+curl -fsSL https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh | bash -s -- --suite devops
 ```
 
-Then reload Copilot CLI:
-```bash
-copilot config reload
-```
+Per un solo agent: aggiungi `--agent opencode` (o `cursor`, `windsurf`, `codex`).
 
-### 4. Quick Test
+## Verify
 
 ```bash
-# Verify Anubis-devops is available
-copilot agent list | grep Anubis-devops
+# Claude Code
+claude plugin list | grep anubis
 
-# Test invocation
-copilot task Anubis-devops --prompt "Scan this pipeline for secrets..."
+# Copilot CLI
+copilot plugin list | grep anubis
+
+# OpenCode
+ls ~/.config/opencode/agents/anubis-devops.md
 ```
+
+L'agente compare come `Anubis-devops` (Claude Code: `anubis:Anubis-devops`).
 
 ## Troubleshooting
 
-### Agent not appearing in `copilot agent list`
+### Agent not appearing
 
-1. Verify file exists: `cat ~/.copilot/agents/Anubis-devops.agent.md | head -5`
-2. Check config syntax: `copilot config validate`
-3. Reload: `copilot config reload && copilot agent list`
+1. Riavvia la sessione del tool dopo l'installazione del plugin.
+2. Plugin: `claude plugin list` / `copilot plugin list` deve mostrare `anubis@anubis-marketplace` abilitato.
+3. Script: verifica che il file esista nella cartella agents dell'agent scelto.
 
-### "Agent not found" error
+### Doppioni (stesso agente due volte)
 
-- Ensure full path is used (not relative)
-- Check file permissions: `ls -l ~/.copilot/agents/Anubis-devops.agent.md`
-- File must be readable
+Succede se hai sia il plugin sia una vecchia installazione via `install.sh` in
+`~/.claude/agents/` o `~/.copilot/agents/` (`Anubis.*.md`, `references/`, `schemas/`,
+`examples/`, `.anubis-package`). Rimuovi i file della vecchia installazione e tieni il plugin.
 
-### Model compatibility error
+### Model compatibility
 
 Anubis-devops is model/provider-independent. It requires no specific LLM; use
-whichever model your platform exposes.
-1. Edit `~/.copilot/agents/Anubis-devops.agent.md` if you need an explicit model
-2. Set `#model: "<your-available-model>"` to a model available on your platform
-3. Reload: `copilot config reload`
-
-For full audits prefer a reasoning-capable, large-context model; for targeted
-quick scans a lightweight model is sufficient.
-
-### Very slow first run
-
-- First execution may download model weights (30-60 seconds)
-- Subsequent runs are faster
-- Ensure stable internet connection
-
-## Prerequisites Validation
-
-Verify all prerequisites are met:
-
-```bash
-# Copilot CLI installed
-copilot --version
-
-# Git installed
-git --version
-
-# (Optional) Azure CLI for policy checks
-az --version
-```
+whichever model your platform exposes. For full audits prefer a reasoning-capable,
+large-context model; for targeted quick scans a lightweight model is sufficient.
 
 ## Next Steps
 
 - Read [`usage.md`](usage.md) to learn the workflow
 - Check [`examples.md`](examples.md) for real pipeline scenarios
 - Review [Azure DevOps Security Best Practices](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/)
-
-## Support
-
-If you encounter issues:
-1. Check [Copilot CLI GitHub Issues](https://github.com/github/copilot-cli/issues)
-2. Review [Azure DevOps Pipelines Documentation](https://learn.microsoft.com/en-us/azure/devops/pipelines/)
-3. Verify agent manifest in [Copilot CLI docs](https://github.com/github/copilot-cli)

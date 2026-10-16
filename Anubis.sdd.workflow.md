@@ -1,6 +1,6 @@
 ---
 name: anubis-sdd-workflow
-description: Guida completa Specs Driven Development (SDD) in Claude Code. Usa questa skill quando l'utente vuole sviluppare una feature o un progetto seguendo un processo strutturato a 6 step basato su specifica, design, task e implementazione controllata. Trigger su "sdd", "specs driven", "sviluppo strutturato", "6 step", "workflow sviluppo", "implementa con metodo".
+description: Guida completa Specs Driven Development (SDD) per coding agent (Claude Code, GitHub Copilot, OpenCode). Usa questa skill quando l'utente vuole sviluppare una feature o un progetto seguendo un processo strutturato a 6 step basato su specifica, design, task e implementazione controllata. Trigger su "sdd", "specs driven", "sviluppo strutturato", "6 step", "workflow sviluppo", "implementa con metodo".
 ---
 
 # Specs Driven Development (SDD) – Workflow a 6 Step

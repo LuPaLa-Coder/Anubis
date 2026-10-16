@@ -34,7 +34,7 @@ Più una skill di processo, non un reviewer:
 | `anubis-sdd-workflow` | Specs Driven Development a 6 step (spec → research → design → task → TDD → review), con review `Anubis` obbligatoria sul codice .NET |
 
 Si attiva con "sdd", "specs driven", "6 step", "sviluppo strutturato". Gli
-artefatti finiscono in `docs/specs/01..05-*.md` del progetto. Solo Claude Code.
+artefatti finiscono in `docs/specs/01..05-*.md` del progetto. Claude Code e Copilot CLI via plugin, OpenCode via `install.sh`.
 
 ## Target Users
 
@@ -49,8 +49,9 @@ Due percorsi, entrambi mantenuti:
 
 - **Plugin nativo Claude Code**: `/plugin marketplace add LuPaLa-Coder/anubis`
   poi `/plugin install anubis@anubis-marketplace`.
-- **Installer multi-piattaforma** (Claude Code, OpenCode, Copilot, Cursor,
-  Windsurf, Codex): `curl -fsSL .../install.sh | bash`.
+- **Plugin Copilot CLI**: `copilot plugin marketplace add LuPaLa-Coder/anubis`
+  poi `copilot plugin install anubis@anubis-marketplace`.
+- **Installer** (OpenCode, Cursor, Windsurf, Codex; non gestisce Claude Code né Copilot CLI): `curl -fsSL .../install.sh | bash`.
 
 Dettagli in [`docs/installation.md`](docs/installation.md).
 
@@ -61,7 +62,7 @@ Le skill sono **operating contract** compatti; la conoscenza tecnica vive in
 
 ```text
 Anubis.agent.md · Anubis.devops.md              # comportamento + workflow
-Anubis.sdd.workflow.md                          # skill SDD (Claude Code)
+Anubis.sdd.workflow.md                          # skill SDD (plugin; install.sh per OpenCode)
 Anubis.Arch.md · Anubis.Runtime.md · Anubis.GreenOps.md
         │
         ├── references/                 # knowledge base + regole

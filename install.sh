@@ -3,7 +3,8 @@
 #  Anubis Agent Suite — Global Installer v1.3
 #  Installa Anubis, Anubis-devops, Anubis-Arch, Anubis-Runtime e
 #  Anubis-GreenOps per tutti i coding agent rilevati con frontmatter
-#  nativo: Claude Code · OpenCode · GitHub Copilot · Cursor · Windsurf · Codex
+#  nativo: OpenCode · Cursor · Windsurf · Codex
+#  (Claude Code e Copilot CLI: installa il plugin dal marketplace)
 #
 #  Ogni installazione include gli agenti della suite (skill .md) più il
 #  pacchetto runtime completo: references/ · schemas/ · examples/
@@ -16,9 +17,8 @@
 #    ./install.sh --suite arch                       # solo Anubis-Arch
 #    ./install.sh --suite runtime                    # solo Anubis-Runtime
 #    ./install.sh --suite greenops                   # solo Anubis-GreenOps
-#    ./install.sh --suite sdd                        # solo skill SDD (Claude Code)
-#    ./install.sh --agent claude                    # solo per Claude Code
-#    ./install.sh --local                          # installa nella directory corrente
+#    ./install.sh --suite sdd                        # solo skill SDD (OpenCode)
+#    ./install.sh --agent opencode                  # solo per OpenCode
 #    ./install.sh --dest DIR                       # installa in una directory specifica
 #    ./install.sh --backup                         # backup dei file esistenti
 #    ./install.sh --uninstall                      # rimuove tutta la suite
@@ -59,7 +59,8 @@ REQUIRED_RUNTIME_FILES=(
     "schemas/handoff.schema.json"
 )
 
-# Skill Claude Code (non agente): sorgente in root -> ~/.claude/skills/<nome>/SKILL.md.
+# Skill SDD (non agente): sorgente in root -> <config>/skills/<nome>/SKILL.md,
+# accanto a <config>/agents/. Installata solo dove non c'è il plugin (OpenCode).
 SKILL_SDD_SOURCE="Anubis.sdd.workflow.md"
 SKILL_SDD_NAME="anubis-sdd-workflow"
 
@@ -101,15 +102,6 @@ AGENT_SHORT_NAME=(
     "Anubis-GreenOps"
 )
 
-# Modello Claude per agente (allineato al campo model: dei sorgenti).
-AGENT_MODEL=(
-    "claude-opus-5-5"
-    "claude-opus-5-5"
-    "claude-opus-5-5"
-    "claude-sonnet-5"
-    "claude-sonnet-5"
-)
-
 # Nome file per OpenCode (lowercase, senza punti).
 AGENT_OPENCODE_NAME=(
     "anubis"
@@ -126,15 +118,6 @@ AGENT_DESCRIPTION=(
     'Anubis-Arch Agent — governance architetturale .NET con NetArchTest rule generation, dependency graph analysis, license compliance e SBOM generation'
     'Anubis-Runtime Agent — analisi performance .NET con OpenTelemetry, N+1 detection, CRAP-Performance correlation e thread analysis'
     'Anubis-GreenOps Agent — analisi sostenibilità cloud e cost optimization per Azure con carbon footprint estimation, resource over-provisioning detection, green patterns'
-)
-
-# Descrizione breve usata in .claude/settings.json (installazione locale).
-AGENT_SETTINGS_DESCRIPTION=(
-    "Anubis .NET Agent — review tecnica strutturata di codice .NET"
-    "Anubis-devops Agent — analisi security pipeline YAML Azure DevOps"
-    "Anubis-Arch Agent — governance architetturale, dipendenze, licenze, SBOM"
-    "Anubis-Runtime Agent — performance runtime .NET, OpenTelemetry, N+1, lock contention"
-    "Anubis-GreenOps Agent — sostenibilità cloud Azure, carbon footprint, cost optimization"
 )
 
 # Cache del body per agente (indicizzata come AGENT_IDS).
@@ -297,15 +280,41 @@ fetch_package_source() {
 }
 
 # ── Nome file agente per piattaforma ─────────────────────────────────────────
-# OpenCode usa un filename lowercase senza punti.
 
 agent_dest_filename() {
-    local short_name="$1" platform="$2" filename="$3"
+    local idx="$1" platform="$2"
     if [[ "$platform" == "opencode" ]]; then
-        echo "$(echo "$short_name" | tr '[:upper:]' '[:lower:]').md"
+        echo "${AGENT_OPENCODE_NAME[$idx]}.md"
     else
-        echo "$filename"
+        echo "${AGENT_FILE[$idx]}"
     fi
+}
+
+get_platform() {
+    case "$1" in
+        "OpenCode") echo "opencode" ;;
+        *)          echo "generic" ;;
+    esac
+}
+
+# ── Cartella del pacchetto runtime ───────────────────────────────────────────
+# OpenCode carica ricorsivamente ogni .md sotto agents/: references/ verrebbe
+# registrata come agenti. Per OpenCode gli asset vanno in una cartella sorella
+# (<config>/anubis/) e i percorsi negli agenti installati vengono riscritti.
+
+assets_dir_for() {
+    local target_dir="$1" agent_name="$2"
+    if [[ "$(get_platform "$agent_name")" == "opencode" ]]; then
+        echo "$(dirname "$target_dir")/anubis"
+    else
+        echo "$target_dir"
+    fi
+}
+
+# Riscrive references/ · schemas/ · examples/ nel corpo in percorsi assoluti.
+rewrite_asset_paths() {
+    local assets_dir="$1"
+    sed -E "s#(^|[^A-Za-z0-9_./-])(references|schemas|examples)/#\1${assets_dir}/\2/#g"
 }
 
 # ── Installa il pacchetto runtime (references/schemas/examples) ──────────────
@@ -343,8 +352,8 @@ install_package_assets() {
 # file runtime obbligatori. Ritorna 1 (installazione rotta) se manca qualcosa.
 
 verify_installation() {
-    local target_dir="$1"
-    shift
+    local target_dir="$1" assets_dir="$2"
+    shift 2
 
     local missing=0 f
     for f in "$@"; do
@@ -354,7 +363,7 @@ verify_installation() {
         fi
     done
     for f in "${REQUIRED_RUNTIME_FILES[@]}"; do
-        if [[ ! -s "$target_dir/$f" ]]; then
+        if [[ ! -s "$assets_dir/$f" ]]; then
             echo -e "  ${RED}✗${NC} File runtime mancante o vuoto: $f" >&2
             missing=1
         fi
@@ -367,11 +376,14 @@ verify_installation() {
     return 0
 }
 
-# ── Skill SDD (solo Claude Code) ─────────────────────────────────────────────
-# La skill vive in <claude>/skills/, accanto a <claude>/agents/.
+# ── Skill SDD (OpenCode) ─────────────────────────────────────────────────────
+
+supports_skills() {
+    [[ "$1" == "OpenCode" ]]
+}
 
 install_sdd_skill() {
-    local agents_dir="$1"
+    local agents_dir="$1" agent_name="$2"
     local src="$SOURCE_DIR/$SKILL_SDD_SOURCE"
     local dest_dir
     dest_dir="$(dirname "$agents_dir")/skills/$SKILL_SDD_NAME"
@@ -386,7 +398,7 @@ install_sdd_skill() {
         echo -e "  ${RED}✗${NC} Installazione skill fallita: $dest_dir" >&2
         return 1
     fi
-    echo -e "  ${GREEN}✓${NC} Skill ${SKILL_SDD_NAME} installata per ${BOLD}Claude Code${NC}"
+    echo -e "  ${GREEN}✓${NC} Skill ${SKILL_SDD_NAME} installata per ${BOLD}${agent_name}${NC}"
     echo -e "          → ${dest_dir}/SKILL.md"
 }
 
@@ -399,12 +411,13 @@ install_dir() {
     local agent_filter="${3:-all}"
 
     mkdir -p "$target_dir"
-    local platform
+    local platform assets_dir
     platform=$(get_platform "$agent_name")
+    assets_dir=$(assets_dir_for "$target_dir" "$agent_name")
 
     if [[ "$agent_filter" == "sdd" ]]; then
-        [[ "$platform" == "claude" ]] || { echo -e "  ${YELLOW}○${NC} Skill SDD solo per Claude Code: salto ${agent_name}"; return 0; }
-        install_sdd_skill "$target_dir"
+        supports_skills "$agent_name" || { echo -e "  ${YELLOW}○${NC} Skill SDD non gestita per ${agent_name}: salto"; return 0; }
+        install_sdd_skill "$target_dir" "$agent_name"
         return $?
     fi
 
@@ -414,48 +427,31 @@ install_dir() {
         [[ "$agent_filter" == "all" || "$agent_filter" == "$id" ]] || continue
         if install_one_agent "$target_dir" "$agent_name" "$id"; then
             idx=$(agent_index "$id")
-            expected+=("$(agent_dest_filename "${AGENT_SHORT_NAME[$idx]}" "$platform" "${AGENT_FILE[$idx]}")")
+            expected+=("$(agent_dest_filename "$idx" "$platform")")
         else
             return 1
         fi
     done
 
-    install_package_assets "$target_dir" || return 1
-    verify_installation "$target_dir" "${expected[@]}" || return 1
-    if [[ "$agent_filter" == "all" && "$platform" == "claude" ]]; then
-        install_sdd_skill "$target_dir" || return 1
+    mkdir -p "$assets_dir"
+    install_package_assets "$assets_dir" || return 1
+    verify_installation "$target_dir" "$assets_dir" "${expected[@]}" || return 1
+    if [[ "$agent_filter" == "all" ]] && supports_skills "$agent_name"; then
+        install_sdd_skill "$target_dir" "$agent_name" || return 1
     fi
     return 0
 }
 
 
-# ── Frontmatter per piattaforma ──────────────────────────────────────────────
+# ── Frontmatter ──────────────────────────────────────────────────────────────
 
 get_frontmatter() {
-    local platform="$1"     # claude | opencode | generic
-    local short_name="$2"   # Anubis | Anubis-devops
-    local description="$3"  # descrizione specifica per l'agente
-    local model="${4:-}"    # modello Claude (solo platform claude)
-
-    case "$platform" in
-        claude)
-            echo "---"
-            echo "name: ${short_name}"
-            echo "description: \"${description}\""
-            [[ -n "$model" ]] && echo "model: ${model}"
-            echo "---"
-            ;;
-        generic)
-            echo "---"
-            echo "name: ${short_name}"
-            echo "description: \"${description}\""
-            echo "---"
-            ;;
-        opencode)
-            echo "---"
-            echo "description: \"${description}\""
-            echo "mode: all"
-            cat <<'EOF'
+    local platform="$1" short_name="$2" description="$3"
+    echo "---"
+    if [[ "$platform" == "opencode" ]]; then
+        echo "description: \"${description}\""
+        echo "mode: all"
+        cat <<'EOF'
 permission:
   read: allow
   edit: allow
@@ -468,44 +464,26 @@ permission:
   websearch: allow
   lsp: allow
   skill: allow
----
 EOF
-            ;;
-    esac
-}
-
-# Mappa il nome del coding agent al tipo di piattaforma per il frontmatter
-get_platform() {
-    case "$1" in
-        "OpenCode")   echo "opencode" ;;
-        "Claude Code") echo "claude" ;;
-        *)            echo "generic" ;;
-    esac
+    else
+        echo "name: ${short_name}"
+        echo "description: \"${description}\""
+    fi
+    echo "---"
 }
 
 # ── Agent Directories ────────────────────────────────────────────────────────
 
 get_agent_dirs() {
     local agent="$1"  # vuoto = tutti, oppure nome specifico
+
     local xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}"
 
     case "$OS" in
         macos|linux)
-            if [[ -z "$agent" || "$agent" == "claude" ]]; then
-                if command -v claude &>/dev/null || [[ -d "$HOME/.claude" ]]; then
-                    printf '%s|%s\n' "$HOME/.claude/agents" "Claude Code"
-                fi
-            fi
-
             if [[ -z "$agent" || "$agent" == "opencode" ]]; then
-                if [[ -d "$xdg_config/opencode/agents" ]]; then
+                if [[ -d "$xdg_config/opencode" ]] || command -v opencode &>/dev/null; then
                     printf '%s|%s\n' "$xdg_config/opencode/agents" "OpenCode"
-                fi
-            fi
-
-            if [[ -z "$agent" || "$agent" == "copilot" ]]; then
-                if [[ -d "$HOME/.copilot" ]]; then
-                    printf '%s|%s\n' "$HOME/.copilot/agents" "GitHub Copilot"
                 fi
             fi
 
@@ -531,15 +509,10 @@ get_agent_dirs() {
         windows)
             local appdata="${APPDATA:-$HOME/AppData/Roaming}"
 
-            if [[ -z "$agent" || "$agent" == "claude" ]]; then
-                printf '%s|%s\n' "$appdata/Claude/agents" "Claude Code"
-            fi
             if [[ -z "$agent" || "$agent" == "opencode" ]]; then
                 printf '%s|%s\n' "$appdata/opencode/agents" "OpenCode"
             fi
-            if [[ -z "$agent" || "$agent" == "copilot" ]]; then
-                printf '%s|%s\n' "$HOME/.copilot/agents" "GitHub Copilot"
-            fi
+
             if [[ -z "$agent" || "$agent" == "cursor" ]]; then
                 printf '%s|%s\n' "$appdata/Cursor/agents" "Cursor"
             fi
@@ -558,8 +531,9 @@ get_agent_dirs() {
 
 install_one_agent() {
     local target_dir="$1"
-    local agent_name="$2"       # es. "Claude Code"
+    local agent_name="$2"       # es. "Cursor"
     local agent_type="${3:-anubis}"
+
     local platform
     platform=$(get_platform "$agent_name")
 
@@ -575,14 +549,8 @@ install_one_agent() {
     local body
     body=$(get_agent_body "$agent_type") || return 1
 
-    # Per OpenCode il filename segue convenzione lowercase senza punti
-    local dest_filename="$filename"
-    if [[ "$platform" == "opencode" ]]; then
-        dest_filename="${AGENT_OPENCODE_NAME[$idx]}.md"
-    fi
-
     mkdir -p "$target_dir"
-    local dest="${target_dir}/${dest_filename}"
+    local dest="${target_dir}/$(agent_dest_filename "$idx" "$platform")"
 
     # Backup solo se richiesto esplicitamente con --backup
     if [[ "$DO_BACKUP" == "true" ]] && [[ -f "$dest" ]]; then
@@ -593,13 +561,17 @@ install_one_agent() {
 
     # Genera il file con frontmatter specifico per la piattaforma + corpo
     {
-        get_frontmatter "$platform" "$short_name" "$description" "${AGENT_MODEL[$idx]}"
+        get_frontmatter "$platform" "$short_name" "$description"
         echo ""
-        echo "$body"
+        if [[ "$platform" == "opencode" ]]; then
+            echo "$body" | rewrite_asset_paths "$(assets_dir_for "$target_dir" "$agent_name")"
+        else
+            echo "$body"
+        fi
     } > "$dest"
 
     if [[ -s "$dest" ]]; then
-        echo -e "  ${GREEN}✓${NC} ${short_name} installato per ${BOLD}${agent_name}${NC} (${platform})"
+        echo -e "  ${GREEN}✓${NC} ${short_name} installato per ${BOLD}${agent_name}${NC}"
         echo -e "          → ${dest}"
         return 0
     else
@@ -612,6 +584,7 @@ install_one_agent() {
 uninstall_agent() {
     local target_dir="$1"
     local agent_name="$2"
+
     local platform
     platform=$(get_platform "$agent_name")
 
@@ -619,10 +592,7 @@ uninstall_agent() {
     for id in "${AGENT_IDS[@]}"; do
         idx=$(agent_index "$id")
         short_name="${AGENT_SHORT_NAME[$idx]}"
-        dest="${target_dir}/${AGENT_FILE[$idx]}"
-        if [[ "$platform" == "opencode" ]]; then
-            dest="${target_dir}/${AGENT_OPENCODE_NAME[$idx]}.md"
-        fi
+        dest="${target_dir}/$(agent_dest_filename "$idx" "$platform")"
         if [[ -f "$dest" ]]; then
             rm "$dest"
             echo -e "  ${GREEN}✓${NC} ${short_name} rimosso da ${BOLD}${agent_name}${NC}"
@@ -631,7 +601,7 @@ uninstall_agent() {
         fi
     done
 
-    if [[ "$platform" == "claude" ]]; then
+    if supports_skills "$agent_name"; then
         local skill_dir
         skill_dir="$(dirname "$target_dir")/skills/$SKILL_SDD_NAME"
         if [[ -d "$skill_dir" ]]; then
@@ -641,49 +611,19 @@ uninstall_agent() {
     fi
 
     # Rimuovi il pacchetto runtime, solo se è stato installato da noi (marker).
-    if [[ -f "$target_dir/$PACKAGE_MARKER" ]]; then
-        local asset
+    # Include la posizione legacy (dentro agents/) usata dalle versioni precedenti.
+    local pkg_dir asset
+    for pkg_dir in "$(assets_dir_for "$target_dir" "$agent_name")" "$target_dir"; do
+        [[ -f "$pkg_dir/$PACKAGE_MARKER" ]] || continue
         for asset in "${PACKAGE_ASSET_DIRS[@]}"; do
-            if [[ -e "$target_dir/$asset" ]]; then
-                rm -rf "$target_dir/$asset"
+            if [[ -e "$pkg_dir/$asset" ]]; then
+                rm -rf "$pkg_dir/$asset"
                 echo -e "  ${GREEN}✓${NC} Pacchetto $asset/ rimosso da ${BOLD}${agent_name}${NC}"
             fi
         done
-        rm -f "$target_dir/$PACKAGE_MARKER"
-    fi
-}
-
-# ── Local Install ────────────────────────────────────────────────────────────
-install_local() {
-    local local_dir="${1:-$PWD}"
-    local dest_dir="${local_dir}/.claude/agents"
-    local agent_filter="${2:-all}"
-
-    mkdir -p "$dest_dir"
-
-    if ! install_dir "$dest_dir" "Claude Code" "$agent_filter"; then
-        echo -e "  ${RED}✗${NC} Installazione locale fallita in ${dest_dir}" >&2
-        return 1
-    fi
-    echo -e "  ${GREEN}✓${NC} Pacchetto Anubis installato localmente (agenti + references/ + schemas/)"
-    echo -e "          → ${dest_dir}"
-
-    # Crea/aggiorna settings.json Claude Code con gli agenti installati
-    local settings="${local_dir}/.claude/settings.json"
-    if [[ ! -f "$settings" ]]; then
-        local entries="" id idx first=true
-        for id in "${AGENT_IDS[@]}"; do
-            [[ "$agent_filter" == "all" || "$agent_filter" == "$id" ]] || continue
-            idx=$(agent_index "$id")
-            if [[ "$first" == "true" ]]; then first=false; else entries+=","; fi
-            entries+=$'\n'"    \"${AGENT_SHORT_NAME[$idx]}\": {"
-            entries+=$'\n'"      \"description\": \"${AGENT_SETTINGS_DESCRIPTION[$idx]}\","
-            entries+=$'\n'"      \"path\": \".claude/agents/${AGENT_FILE[$idx]}\""
-            entries+=$'\n'"    }"
-        done
-        printf '{\n  "agents": {%s\n  }\n}\n' "$entries" > "$settings"
-        echo -e "  ${GREEN}✓${NC} Creato .claude/settings.json con registrazione agenti"
-    fi
+        rm -f "$pkg_dir/$PACKAGE_MARKER"
+        [[ "$pkg_dir" != "$target_dir" ]] && rmdir "$pkg_dir" 2>/dev/null || true
+    done
 }
 
 # ── Verifica connessione ─────────────────────────────────────────────────────
@@ -696,21 +636,18 @@ check_connectivity() {
 
 # ── Help ─────────────────────────────────────────────────────────────────────
 print_help() {
-    echo "Uso: $0 [--local] [--dest DIR] [--agent <name>] [--suite <type>] [--backup] [--uninstall] [--help]"
+    echo "Uso: $0 [--dest DIR] [--agent <name>] [--suite <type>] [--backup] [--uninstall] [--help]"
     echo ""
     echo "Opzioni:"
-    echo "  --local              Installa solo nella directory corrente"
     echo "  --dest <dir>         Installa in una directory specifica (per test/automazione)"
-    echo "  --agent <name>       Installa solo per un agent specifico (claude, opencode, ...)"
+    echo "  --agent <name>       Installa solo per un agent specifico (opencode, cursor, windsurf, codex)"
     echo "  --suite <type>       Installa un solo agente (anubis, devops, arch, runtime, greenops) o solo la skill SDD (sdd)"
     echo "  --backup             Crea backup dei file agent esistenti prima di sovrascrivere"
-    echo "  --uninstall          Rimuove Anubis e Anubis-devops da tutti gli agent"
+    echo "  --uninstall          Rimuove tutta la suite (agenti, skill SDD, pacchetto runtime) dagli agent rilevati"
     echo "  --help, -h           Mostra questo help"
     echo ""
     echo "Agent supportati:"
-    echo "  claude    — Claude Code"
-    echo "  opencode  — OpenCode"
-    echo "  copilot   — GitHub Copilot (VS Code / CLI)"
+    echo "  opencode  — OpenCode (agenti + skill SDD)"
     echo "  cursor    — Cursor"
     echo "  windsurf  — Windsurf"
     echo "  codex     — OpenAI Codex"
@@ -722,15 +659,14 @@ print_help() {
     echo "  runtime   — Anubis-Runtime  — Runtime Performance & OpenTelemetry"
     echo "  greenops  — Anubis-GreenOps — Cloud Sustainability & Cost Optimization"
     echo ""
-    echo "Skill (solo Claude Code, inclusa in 'tutta la suite'):"
-    echo "  sdd       — anubis-sdd-workflow — Specs Driven Development a 6 step"
-    echo ""
     echo "Esempi:"
     echo "  $0                                   # Installa tutta la suite"
     echo "  $0 --suite devops                    # Solo Anubis-devops"
     echo "  $0 --suite arch                      # Solo Anubis-Arch"
-    echo "  $0 --agent claude                    # Solo per Claude Code"
-    echo "  $0 --suite anubis --local            # Solo Anubis in locale"
+    echo "  $0 --agent cursor                    # Solo per Cursor"
+    echo ""
+    echo "Claude Code: /plugin marketplace add LuPaLa-Coder/anubis"
+    echo "Copilot CLI: copilot plugin marketplace add LuPaLa-Coder/anubis"
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -751,10 +687,6 @@ main() {
         case "$1" in
             --uninstall)
                 mode="uninstall"
-                shift
-                ;;
-            --local)
-                mode="local"
                 shift
                 ;;
             --dest)
@@ -781,7 +713,7 @@ main() {
             --agent)
                 target_agent="${2:-}"
                 if [[ -z "$target_agent" ]]; then
-                    echo -e "${RED}✗${NC} Specifica un agent: claude, opencode, copilot, cursor, windsurf, codex"
+                    echo -e "${RED}✗${NC} Specifica un agent: cursor, windsurf, codex"
                     exit 1
                 fi
                 shift 2
@@ -799,7 +731,7 @@ main() {
     done
 
     # ── Sorgente del pacchetto runtime ───────────────────────────────────
-    if [[ "$mode" == "local" || "$mode" == "dest" || "$mode" == "install" ]]; then
+    if [[ "$mode" == "dest" || "$mode" == "install" ]]; then
         if ! fetch_package_source; then
             echo -e "${RED}✗${NC} Impossibile preparare il pacchetto runtime (references/ · schemas/)."
             exit 1
@@ -820,33 +752,6 @@ main() {
             echo -e "${RED}${BOLD}✗${NC} Installazione fallita in ${dest_dir}"
             exit 1
         fi
-    fi
-
-    # ── Modalità: Local ──────────────────────────────────────────────────
-    if [[ "$mode" == "local" ]]; then
-        if [[ -n "$target_agent" ]]; then
-            echo -e "${YELLOW}⚠${NC} --local e --agent sono mutualmente esclusivi."
-        fi
-        echo -e "${BOLD}Installazione locale di Anubis Suite${NC}"
-        echo ""
-        if ! install_local "$PWD" "$suite_filter"; then
-            echo ""
-            echo -e "${RED}${BOLD}✗${NC} Installazione locale fallita."
-            exit 1
-        fi
-        echo ""
-        echo -e "${GREEN}${BOLD}✓${NC} Installazione locale completata e verificata!"
-        echo ""
-        echo "  Agenti disponibili:"
-        local id idx
-        for id in "${AGENT_IDS[@]}"; do
-            if [[ "$suite_filter" == "all" || "$suite_filter" == "$id" ]]; then
-                idx=$(agent_index "$id")
-                echo "    • ${AGENT_SHORT_NAME[$idx]}"
-            fi
-        done
-        echo "  Per usarli: seleziona l'agente dal menu quando richiesto."
-        exit 0
     fi
 
     # ── Modalità: Uninstall ──────────────────────────────────────────────
@@ -901,14 +806,10 @@ main() {
         echo -e "${YELLOW}${BOLD}⚠${NC} Nessun coding agent rilevato sul sistema."
         echo ""
         echo "  Installa uno dei seguenti e ri-esegui questo script:"
-        echo "    • Claude Code:   https://claude.ai/code"
-        echo "    • OpenCode:      https://github.com/opencode-ai/opencode"
-        echo "    • GitHub Copilot: https://github.com/features/copilot"
         echo "    • Cursor:        https://cursor.sh"
         echo "    • Windsurf:      https://codeium.com/windsurf"
         echo "    • Codex:         https://openai.com/codex"
         echo ""
-        echo "  Per installazione locale usa: $0 --local"
     fi
 
     echo ""

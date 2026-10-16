@@ -1,10 +1,12 @@
 # Anubis-Arch Agent — Installation Guide
 
-Anubis-Arch installs through the same unified installer as the rest of
-the suite — see [`../installation.md`](../installation.md) for
-prerequisites, quick install, manual install and troubleshooting.
+Anubis-Arch is part of the Anubis suite and installs with it — see [`../installation.md`](../installation.md) for
+prerequisites, install methods and troubleshooting.
 
-To install only Anubis-Arch:
+Claude Code and Copilot CLI: install the plugin (all agents, no per-agent filter),
+see the main guide.
+
+Other tools (OpenCode, Cursor, Windsurf, Codex), only Anubis-Arch:
 
 ```bash
 ./install.sh --suite arch

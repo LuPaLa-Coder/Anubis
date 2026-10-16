@@ -1,10 +1,12 @@
 # Anubis-Runtime Agent — Installation Guide
 
-Anubis-Runtime installs through the same unified installer as the rest
-of the suite — see [`../installation.md`](../installation.md) for
-prerequisites, quick install, manual install and troubleshooting.
+Anubis-Runtime is part of the Anubis suite and installs with it — see [`../installation.md`](../installation.md) for
+prerequisites, install methods and troubleshooting.
 
-To install only Anubis-Runtime:
+Claude Code and Copilot CLI: install the plugin (all agents, no per-agent filter),
+see the main guide.
+
+Other tools (OpenCode, Cursor, Windsurf, Codex), only Anubis-Runtime:
 
 ```bash
 ./install.sh --suite runtime

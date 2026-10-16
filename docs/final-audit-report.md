@@ -192,7 +192,7 @@ $ bash install.sh --dest <tmp> --suite arch   # single-suite filter
 ✓ Anubis-Arch installato per Generic (generic)
 ✓ Installazione completata e verificata
 
-$ bash install.sh --local                     # all 5 agents, local
+$ bash install.sh                             # all 5 agents
 ✓ Pacchetto Anubis installato localmente
 ✓ Creato .claude/settings.json con registrazione agenti
   (5 valid JSON entries, one per installed agent)
