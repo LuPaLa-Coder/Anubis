@@ -17,7 +17,7 @@ Anubis è una suite di agent esperti che:
 - **Correla rischi di codice con delivery** (CI/CD, pipeline YAML)
 - **Crea report tecnici completi** con severity condivisa e priorità chiare
 
-La suite include cinque skill:
+La suite include sei skill:
 
 | Skill | Focus |
 | --- | --- |
@@ -26,6 +26,7 @@ La suite include cinque skill:
 | `Anubis-Arch` | governance architetturale, dependency graph, license compliance, SBOM |
 | `Anubis-Runtime` | performance runtime da tracce OpenTelemetry, N+1, lock contention, memory/GC |
 | `Anubis-GreenOps` | carbon footprint, cost waste, over-provisioning, green pattern su IaC Azure |
+| `Anubis-StateSpace` | spazio degli stati, densità di regole, invarianti, hotspot combinatori, test mancanti |
 
 Più una skill di processo, non un reviewer:
 
@@ -63,7 +64,7 @@ Le skill sono **operating contract** compatti; la conoscenza tecnica vive in
 ```text
 Anubis.agent.md · Anubis.devops.md              # comportamento + workflow
 Anubis.sdd.workflow.md                          # skill SDD (plugin; install.sh per OpenCode)
-Anubis.Arch.md · Anubis.Runtime.md · Anubis.GreenOps.md
+Anubis.Arch.md · Anubis.Runtime.md · Anubis.GreenOps.md · Anubis.StateSpace.md
         │
         ├── references/                 # knowledge base + regole
         │     ├── review-protocol.md    # contratto condiviso (normativo, §13 = interop matrix)
@@ -133,6 +134,15 @@ plugin/                                 # plugin Claude Code auto-contenuto
   energy mix.
 - Regole `GRN-CARBON` / `GRN-COST` / `GRN-PROV` / `GRN-REGION` / `GRN-PATTERN`.
 
+### Anubis-StateSpace (spazio degli stati)
+
+- Misura la complessità *sostanziale* (dimensioni di stato, transizioni,
+  regole trasversali, invarianti), non la superficie: schermate e righe
+  di codice non sono metriche.
+- Quattro modalità: funzionalità, ticket, pull request, generazione test.
+  Chiude con lo State-Space Risk Index e gli scenari di test mancanti.
+- Regole `STS-DIM` / `STS-RULE` / `STS-INV` / `STS-TRANS` / `STS-TEST`.
+
 ## References
 
 | File | Contenuto |
@@ -160,12 +170,12 @@ e review status sono enum vincolati; `BLOCKED` è separato dalla severity.
 
 ## Tests
 
-`tests/anubis/`, `tests/devops/`, `tests/arch/`, `tests/runtime/` e
-`tests/greenops/` — test comportamentali (input atteso, finding attesi,
+`tests/anubis/`, `tests/devops/`, `tests/arch/`, `tests/runtime/`,
+`tests/greenops/` e `tests/statespace/` — test comportamentali (input atteso, finding attesi,
 severity, confidence, handoff, non-finding). `tests/regression.sh`
 verifica che il refactoring non abbia perso regole, severity, modalità,
 handoff, struttura di output, schema o riferimenti interni, per tutte e
-cinque le skill:
+sei le skill:
 
 ```bash
 bash tests/regression.sh
@@ -175,7 +185,7 @@ bash tests/regression.sh
 
 Ogni coppia di skill scambia handoff **solo quando serve un altro
 specialista**: `Anubis` ⇄ `Anubis-devops` ⇄ `Anubis-Arch` ⇄
-`Anubis-Runtime` ⇄ `Anubis-GreenOps`. Handoff verso `human` per
+`Anubis-Runtime` ⇄ `Anubis-GreenOps` ⇄ `Anubis-StateSpace`. Handoff verso `human` per
 permessi/approvazioni/contesto mancante. Il contratto e la matrice di
 interoperabilità completa sono in `references/review-protocol.md`
 (§10, §13) e `schemas/handoff.schema.json`.
@@ -191,12 +201,13 @@ agente`).
 ## Quick Start
 
 1. **Install** — vedi [`docs/installation.md`](docs/installation.md)
-   (`--suite anubis|devops|arch|runtime|greenops` per una singola skill)
+   (`--suite anubis|devops|arch|runtime|greenops|statespace` per una singola skill)
 2. **Use** — vedi [`docs/usage.md`](docs/usage.md),
    [`docs/devops/usage.md`](docs/devops/usage.md),
    [`docs/arch/usage.md`](docs/arch/usage.md),
    [`docs/runtime/usage.md`](docs/runtime/usage.md),
-   [`docs/greenops/usage.md`](docs/greenops/usage.md)
+   [`docs/greenops/usage.md`](docs/greenops/usage.md),
+   [`docs/statespace/usage.md`](docs/statespace/usage.md)
 3. **Examples** — [`docs/examples.md`](docs/examples.md) e le rispettive
    `docs/<skill>/examples.md`, oppure direttamente `examples/`
 4. **Reference and refactoring** — [`docs/refactoring-report.md`](docs/refactoring-report.md)
@@ -228,10 +239,11 @@ agente`).
 - Focus su **governance architetturale, dipendenze, licenze, SBOM** → usa **Anubis-Arch**
 - Focus su **performance runtime e OpenTelemetry** → usa **Anubis-Runtime**
 - Focus su **carbon footprint e cost optimization** → usa **Anubis-GreenOps**
+- Focus su **spazio degli stati, regole trasversali, invarianti, test di combinazioni** → usa **Anubis-StateSpace**
 
 ## Agent Suite
 
-Tutti e cinque gli agenti sono **implementati e installabili** da questo
+Tutti e sei gli agenti sono **implementati e installabili** da questo
 repository.
 
 | Agent | Stato | Focus |
@@ -241,6 +253,7 @@ repository.
 | Anubis-Arch | ✅ implementato | governance architetturale, dependency graph, license compliance, SBOM |
 | Anubis-Runtime | ✅ implementato | performance runtime da tracce OpenTelemetry, N+1, lock contention, memory/GC |
 | Anubis-GreenOps | ✅ implementato | carbon footprint, cost waste, over-provisioning, green pattern |
+| Anubis-StateSpace | ✅ implementato | spazio degli stati, densità di regole, invarianti, hotspot combinatori, test mancanti |
 
 ### Prossimamente: Anubis sale sul cloud ☁️
 

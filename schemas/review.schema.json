@@ -136,7 +136,8 @@
             "memory",
             "runtime",
             "sustainability",
-            "cost"
+            "cost",
+            "state-space"
           ]
         },
         "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
@@ -193,7 +194,7 @@
       "additionalProperties": false,
       "required": ["target", "reason"],
       "properties": {
-        "target": { "type": "string", "enum": ["anubis", "anubis-devops", "anubis-arch", "anubis-runtime", "anubis-greenops", "human", "none"] },
+        "target": { "type": "string", "enum": ["anubis", "anubis-devops", "anubis-arch", "anubis-runtime", "anubis-greenops", "anubis-statespace", "human", "none"] },
         "reason": { "type": "string", "minLength": 1 },
         "findings": { "type": "array", "items": { "type": "string" } },
         "files": { "type": "array", "items": { "type": "string" } },

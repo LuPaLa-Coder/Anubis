@@ -45,7 +45,8 @@
         "memory",
         "runtime",
         "sustainability",
-        "cost"
+        "cost",
+        "state-space"
       ]
     },
     "severity": {

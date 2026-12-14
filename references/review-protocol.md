@@ -1,7 +1,7 @@
 # Review Protocol
 
 Shared contract for the Anubis agent suite (`Anubis`, `Anubis-devops`,
-`Anubis-Arch`, `Anubis-Runtime`, `Anubis-GreenOps`).
+`Anubis-Arch`, `Anubis-Runtime`, `Anubis-GreenOps`, `Anubis-StateSpace`).
 
 This document is **normative**. Both skills inherit it. A skill may narrow the
 protocol (defined in its own Scope/Non-Scope) but must not contradict it.
@@ -256,7 +256,7 @@ metrics:
 ```yaml
 handoff:
   target:           # anubis | anubis-devops | anubis-arch | anubis-runtime |
-                     # anubis-greenops | human | none
+                     # anubis-greenops | anubis-statespace | human | none
   reason:           # short reason
   findings:         # finding ids or short descriptors being transferred
   files:            # artifacts the next agent must read
@@ -325,10 +325,20 @@ IDs are stable and never recomputed from severity or order.
 | `GRN-REGION` | regional energy mix / geography |
 | `GRN-PATTERN` | green pattern absent (auto-shutdown, RI/spot, tiering) |
 
-`ARCH-*`, `RT-*` and `GRN-*` are a **first assignment**: Anubis-Arch,
-Anubis-Runtime and Anubis-GreenOps had no formal finding IDs before this
-extension, so there is no legacy ID to preserve or map for these three
-families.
+### Anubis-StateSpace (state-space) families
+
+| Prefix | Family |
+| --- | --- |
+| `STS-DIM` | unmodelled/unconstrained state dimensions |
+| `STS-RULE` | cross-cutting rules without interaction coverage |
+| `STS-INV` | undeclared or unprotected invariants |
+| `STS-TRANS` | non-atomic, non-idempotent or uncovered transitions |
+| `STS-TEST` | relevant state combinations not covered by tests |
+
+`ARCH-*`, `RT-*`, `GRN-*` and `STS-*` are a **first assignment**:
+Anubis-Arch, Anubis-Runtime, Anubis-GreenOps and Anubis-StateSpace had no
+formal finding IDs before this extension, so there is no legacy ID to
+preserve or map for these families.
 
 Legacy DevOps IDs `AZDO-SEC001`…`AZDO-SEC042` are **preserved verbatim**.
 Their family is recorded per rule; the canonical dashed form (e.g.
@@ -377,6 +387,7 @@ section links here instead of redefining this table.
 | `Anubis-Arch` | codebase, `.sln`/`.csproj`, NuGet config, blueprint | NetArchTest rules, SBOM, compliance matrix, refactoring plan | `Anubis` / `Anubis-Runtime` / `Anubis-GreenOps` / `Anubis-devops` / `human` |
 | `Anubis-Runtime` | tracce OpenTelemetry, codice sorgente, baseline | trace analysis, N+1 detection, refactoring + impact metrics | `Anubis` / `Anubis-Arch` / `Anubis-GreenOps` / `Anubis-devops` / `human` |
 | `Anubis-GreenOps` | IaC (Bicep/Terraform), metriche Azure, baseline | carbon footprint, cost analysis, refactoring IaC, ROI | `Anubis-devops` / `Anubis` / `Anubis-Arch` / `Anubis-Runtime` / `human` |
+| `Anubis-StateSpace` | feature/ticket/PR, codice, schema dati, test | mappa degli stati, invarianti, hotspot combinatori, scenari di test mancanti, risk index | `Anubis` / `Anubis-Arch` / `Anubis-Runtime` / `Anubis-devops` / `human` |
 
 Handoff happens only when another specialist is actually required (§10).
 `target: none` remains a valid, explicit outcome for every agent.

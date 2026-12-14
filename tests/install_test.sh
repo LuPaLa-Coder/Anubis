@@ -34,6 +34,7 @@ REQUIRED_FILES=(
   Anubis.Arch.md
   Anubis.Runtime.md
   Anubis.GreenOps.md
+  Anubis.StateSpace.md
   references/review-protocol.md
   references/dotnet.md
   references/security.md
@@ -48,6 +49,7 @@ REQUIRED_FILES=(
   references/sbom.md
   references/runtime-performance.md
   references/sustainability.md
+  references/state-space.md
   schemas/finding.schema.json
   schemas/review.schema.json
   schemas/handoff.schema.json
@@ -120,7 +122,7 @@ fi
 # ── 4. Missing runtime file must fail the installation ───────────────────────
 head "Broken source must fail installation"
 BROKEN_DEST="$(mktemp -d)"
-cp Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md Anubis.GreenOps.md "$BROKEN_SRC/"
+cp Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md Anubis.GreenOps.md Anubis.StateSpace.md "$BROKEN_SRC/"
 cp -R references schemas examples "$BROKEN_SRC/"
 rm -f "$BROKEN_SRC/references/review-protocol.md"
 if ANUBIS_SOURCE_DIR="$BROKEN_SRC" bash install.sh --dest "$BROKEN_DEST" >/dev/null 2>&1; then

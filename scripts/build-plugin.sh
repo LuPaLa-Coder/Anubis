@@ -30,6 +30,7 @@ SRC_FILE=(
     "Anubis.Arch.md"
     "Anubis.Runtime.md"
     "Anubis.GreenOps.md"
+    "Anubis.StateSpace.md"
 )
 DEST_FILE=(
     "anubis.md"
@@ -37,6 +38,7 @@ DEST_FILE=(
     "anubis-arch.md"
     "anubis-runtime.md"
     "anubis-greenops.md"
+    "anubis-statespace.md"
 )
 
 mkdir -p "$AGENTS_DIR"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  Anubis Agent Suite — Global Installer v1.3
-#  Installa Anubis, Anubis-devops, Anubis-Arch, Anubis-Runtime e
-#  Anubis-GreenOps per tutti i coding agent rilevati con frontmatter
+#  Installa Anubis, Anubis-devops, Anubis-Arch, Anubis-Runtime,
+#  Anubis-GreenOps e Anubis-StateSpace per tutti i coding agent rilevati con frontmatter
 #  nativo: OpenCode · Cursor · Windsurf · Codex
 #  (Claude Code e Copilot CLI: installa il plugin dal marketplace)
 #
@@ -17,6 +17,7 @@
 #    ./install.sh --suite arch                       # solo Anubis-Arch
 #    ./install.sh --suite runtime                    # solo Anubis-Runtime
 #    ./install.sh --suite greenops                   # solo Anubis-GreenOps
+#    ./install.sh --suite statespace                 # solo Anubis-StateSpace
 #    ./install.sh --suite sdd                        # solo skill SDD (OpenCode)
 #    ./install.sh --agent opencode                  # solo per OpenCode
 #    ./install.sh --dest DIR                       # installa in una directory specifica
@@ -31,7 +32,7 @@ RED='\033[0;31m'   GREEN='\033[0;32m'   YELLOW='\033[1;33m'
 CYAN='\033[0;36m'  BOLD='\033[1m'      NC='\033[0m'
 
 # ── Configurazione ───────────────────────────────────────────────────────────
-ANUBIS_VERSION="1.3.1"
+ANUBIS_VERSION="1.4.0"
 REPO_URL="https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main"
 REPO_TARBALL="https://github.com/LuPaLa-Coder/anubis/archive/refs/heads/main.tar.gz"
 
@@ -54,6 +55,7 @@ REQUIRED_RUNTIME_FILES=(
     "references/sbom.md"
     "references/runtime-performance.md"
     "references/sustainability.md"
+    "references/state-space.md"
     "schemas/finding.schema.json"
     "schemas/review.schema.json"
     "schemas/handoff.schema.json"
@@ -84,7 +86,7 @@ trap cleanup EXIT
 # default): AGENT_IDS[i] descrive AGENT_FILE[i] / AGENT_SHORT_NAME[i] / ecc.
 # Aggiungere un agente = aggiungere un elemento a ciascun array, nessun'altra
 # modifica strutturale è richiesta altrove nello script.
-AGENT_IDS=(anubis devops arch runtime greenops)
+AGENT_IDS=(anubis devops arch runtime greenops statespace)
 
 AGENT_FILE=(
     "Anubis.agent.md"
@@ -92,6 +94,7 @@ AGENT_FILE=(
     "Anubis.Arch.md"
     "Anubis.Runtime.md"
     "Anubis.GreenOps.md"
+    "Anubis.StateSpace.md"
 )
 
 AGENT_SHORT_NAME=(
@@ -100,6 +103,7 @@ AGENT_SHORT_NAME=(
     "Anubis-Arch"
     "Anubis-Runtime"
     "Anubis-GreenOps"
+    "Anubis-StateSpace"
 )
 
 # Nome file per OpenCode (lowercase, senza punti).
@@ -109,6 +113,7 @@ AGENT_OPENCODE_NAME=(
     "anubis-arch"
     "anubis-runtime"
     "anubis-greenops"
+    "anubis-statespace"
 )
 
 # Descrizione completa usata nel frontmatter dell'agente installato.
@@ -118,6 +123,7 @@ AGENT_DESCRIPTION=(
     'Anubis-Arch Agent — governance architetturale .NET con NetArchTest rule generation, dependency graph analysis, license compliance e SBOM generation'
     'Anubis-Runtime Agent — analisi performance .NET con OpenTelemetry, N+1 detection, CRAP-Performance correlation e thread analysis'
     'Anubis-GreenOps Agent — analisi sostenibilità cloud e cost optimization per Azure con carbon footprint estimation, resource over-provisioning detection, green patterns'
+    'Anubis-StateSpace Agent — analisi dello spazio degli stati e della densità di regole: dimensioni di stato, transizioni, invarianti, hotspot combinatori, test mancanti e State-Space Risk Index'
 )
 
 # Cache del body per agente (indicizzata come AGENT_IDS).
@@ -146,6 +152,7 @@ print_banner() {
     echo "  ● Anubis-Arch     — Architecture Governance & Dependencies"
     echo "  ● Anubis-Runtime  — Runtime Performance & OpenTelemetry"
     echo "  ● Anubis-GreenOps — Cloud Sustainability & Cost Optimization"
+    echo "  ● Anubis-StateSpace — State Space & Rule Density Analysis"
     echo ""
 }
 
@@ -161,7 +168,7 @@ detect_os() {
 
 # ── Agent Body ──────────────────────────────────────────────────────────────
 # Estrae il corpo dell'agente (tutto dopo il frontmatter YAML) dal file sorgente.
-# Argomenti: uno degli id in AGENT_IDS (anubis | devops | arch | runtime | greenops)
+# Argomenti: uno degli id in AGENT_IDS (anubis | devops | arch | runtime | greenops | statespace)
 
 get_agent_body() {
     local agent_type="${1:-anubis}"
@@ -527,7 +534,7 @@ get_agent_dirs() {
 }
 
 # ── Installa un singolo agente ──────────────────────────────────────────────
-# agent_type: uno degli id in AGENT_IDS (anubis | devops | arch | runtime | greenops)
+# agent_type: uno degli id in AGENT_IDS (anubis | devops | arch | runtime | greenops | statespace)
 
 install_one_agent() {
     local target_dir="$1"
@@ -641,7 +648,7 @@ print_help() {
     echo "Opzioni:"
     echo "  --dest <dir>         Installa in una directory specifica (per test/automazione)"
     echo "  --agent <name>       Installa solo per un agent specifico (opencode, cursor, windsurf, codex)"
-    echo "  --suite <type>       Installa un solo agente (anubis, devops, arch, runtime, greenops) o solo la skill SDD (sdd)"
+    echo "  --suite <type>       Installa un solo agente (anubis, devops, arch, runtime, greenops, statespace) o solo la skill SDD (sdd)"
     echo "  --backup             Crea backup dei file agent esistenti prima di sovrascrivere"
     echo "  --uninstall          Rimuove tutta la suite (agenti, skill SDD, pacchetto runtime) dagli agent rilevati"
     echo "  --help, -h           Mostra questo help"
@@ -658,6 +665,7 @@ print_help() {
     echo "  arch      — Anubis-Arch     — Architecture Governance & Dependencies"
     echo "  runtime   — Anubis-Runtime  — Runtime Performance & OpenTelemetry"
     echo "  greenops  — Anubis-GreenOps — Cloud Sustainability & Cost Optimization"
+    echo "  statespace — Anubis-StateSpace — State Space & Rule Density Analysis"
     echo ""
     echo "Esempi:"
     echo "  $0                                   # Installa tutta la suite"
@@ -713,9 +721,20 @@ main() {
             --agent)
                 target_agent="${2:-}"
                 if [[ -z "$target_agent" ]]; then
-                    echo -e "${RED}✗${NC} Specifica un agent: cursor, windsurf, codex"
+                    echo -e "${RED}✗${NC} Specifica un agent: opencode, cursor, windsurf, codex"
                     exit 1
                 fi
+                case "$target_agent" in
+                    opencode|cursor|windsurf|codex) ;;
+                    claude|copilot)
+                        echo -e "${RED}✗${NC} ${target_agent}: usa il plugin (docs/installation.md), non install.sh"
+                        exit 1
+                        ;;
+                    *)
+                        echo -e "${RED}✗${NC} Agent sconosciuto: ${target_agent} (supportati: opencode, cursor, windsurf, codex)"
+                        exit 1
+                        ;;
+                esac
                 shift 2
                 ;;
             --help|-h)
@@ -813,7 +832,7 @@ main() {
     fi
 
     echo ""
-    echo -e "${CYAN}${BOLD}Anubis Suite${NC} — Code Review · DevOps Security · Architecture · Runtime · GreenOps. ${BOLD}Ready.${NC}"
+    echo -e "${CYAN}${BOLD}Anubis Suite${NC} — Code Review · DevOps Security · Architecture · Runtime · GreenOps · StateSpace. ${BOLD}Ready.${NC}"
 
     if [[ "$failed" -ne 0 ]]; then
         exit 1

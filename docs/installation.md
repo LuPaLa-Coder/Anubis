@@ -1,7 +1,7 @@
 # Anubis Agent Suite — Installation Guide
 
-Covers all five agents: `Anubis`, `Anubis-devops`, `Anubis-Arch`,
-`Anubis-Runtime`, `Anubis-GreenOps`, plus the `anubis-sdd-workflow` skill.
+Covers all six agents: `Anubis`, `Anubis-devops`, `Anubis-Arch`,
+`Anubis-Runtime`, `Anubis-GreenOps`, `Anubis-StateSpace`, plus the `anubis-sdd-workflow` skill.
 
 ## Which method for which tool
 
@@ -65,7 +65,7 @@ U=https://raw.githubusercontent.com/LuPaLa-Coder/anubis/main/install.sh
 # One tool only (opencode | cursor | windsurf | codex)
 curl -fsSL $U | bash -s -- --agent opencode
 
-# One agent of the suite (anubis | devops | arch | runtime | greenops)
+# One agent of the suite (anubis | devops | arch | runtime | greenops | statespace)
 curl -fsSL $U | bash -s -- --suite arch
 
 # Only the SDD skill (OpenCode)

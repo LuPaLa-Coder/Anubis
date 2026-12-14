@@ -9,7 +9,7 @@
     {
       "name": "anubis",
       "source": "./plugin",
-      "description": "Anubis, Anubis-devops, Anubis-Arch, Anubis-Runtime, Anubis-GreenOps — 5 agenti specializzati per progetti .NET + skill anubis-sdd-workflow (Specs Driven Development)"
+      "description": "Anubis, Anubis-devops, Anubis-Arch, Anubis-Runtime, Anubis-GreenOps, Anubis-StateSpace — 6 agenti specializzati per progetti .NET + skill anubis-sdd-workflow (Specs Driven Development)"
     }
   ]
 }
