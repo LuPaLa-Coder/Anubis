@@ -190,6 +190,16 @@ permessi/approvazioni/contesto mancante. Il contratto e la matrice di
 interoperabilità completa sono in `references/review-protocol.md`
 (§10, §13) e `schemas/handoff.schema.json`.
 
+## Diagrammi
+
+Diagrammi interattivi (HTML standalone, tema dark/light, si aprono in un browser dopo il download):
+
+- [`docs/diagrams/anubis-suite.html`](docs/diagrams/anubis-suite.html) — i sei agenti e i loro handoff principali
+- [`docs/diagrams/anubis-lifecycle.html`](docs/diagrams/anubis-lifecycle.html) — ciclo di review condiviso, da `SCOPE` a `REPORT`
+- [`docs/diagrams/anubis-statespace.html`](docs/diagrams/anubis-statespace.html) — flusso di `Anubis-StateSpace`, dalla richiesta al piano di verifica
+
+La matrice completa degli handoff è in `references/review-protocol.md` §13.
+
 ## Output Format
 
 Report strutturato con severity `CRITICAL | HIGH | MEDIUM | LOW`, confidence,
