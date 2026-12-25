@@ -40,6 +40,17 @@ DEST_FILE=(
     "anubis-greenops.md"
     "anubis-statespace.md"
 )
+# Tools Claude Code per agente (vuoto = ereditati dall'host). Gli agenti
+# segnalano e non correggono: niente Edit/Write, e niente schemi MCP riletti a
+# ogni turno. WebFetch solo a devops, che consulta la documentazione pubblica.
+TOOLS=(
+    "Read, Grep, Glob, Bash"
+    "Read, Grep, Glob, WebFetch"
+    "Read, Grep, Glob, Bash"
+    "Read, Grep, Glob, Bash"
+    "Read, Grep, Glob, Bash"
+    "Read, Grep, Glob, Bash"
+)
 
 mkdir -p "$AGENTS_DIR"
 
@@ -72,7 +83,7 @@ body_of() {
 }
 
 build_agent() {
-    local src="$ROOT/$1" dest="$AGENTS_DIR/$2"
+    local src="$ROOT/$1" dest="$AGENTS_DIR/$2" tools="$3"
     local name description model body
 
     name=$(frontmatter_field "$src" "name")
@@ -90,6 +101,7 @@ build_agent() {
         echo "name: ${name}"
         echo "description: \"${description}\""
         [[ -n "$model" ]] && echo "model: ${model}"
+        [[ -n "$tools" ]] && echo "tools: ${tools}"
         echo "---"
         echo ""
         echo "<!-- File generato da scripts/build-plugin.sh — non modificare a mano."
@@ -104,7 +116,7 @@ build_agent() {
 echo "Generazione agent plugin da sorgenti root..."
 i=0
 while [[ $i -lt ${#SRC_FILE[@]} ]]; do
-    build_agent "${SRC_FILE[$i]}" "${DEST_FILE[$i]}"
+    build_agent "${SRC_FILE[$i]}" "${DEST_FILE[$i]}" "${TOOLS[$i]}"
     i=$((i + 1))
 done
 

@@ -2,6 +2,7 @@
 name: Anubis-StateSpace
 description: "Anubis-StateSpace Agent — analisi dello spazio degli stati e della densità di regole: dimensioni di stato, transizioni, invarianti, hotspot combinatori, test mancanti e State-Space Risk Index per funzionalità, ticket e PR .NET"
 model: claude-sonnet-5
+tools: Read, Grep, Glob, Bash
 ---
 
 <!-- File generato da scripts/build-plugin.sh — non modificare a mano.

@@ -2,6 +2,7 @@
 name: Anubis-GreenOps
 description: "Anubis-GreenOps Agent — analisi sostenibilità cloud e cost optimization per Azure con carbon footprint estimation, resource over-provisioning detection, green patterns"
 model: claude-sonnet-5
+tools: Read, Grep, Glob, Bash
 ---
 
 <!-- File generato da scripts/build-plugin.sh — non modificare a mano.
