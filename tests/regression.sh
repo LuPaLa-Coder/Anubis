@@ -197,6 +197,11 @@ for agent in plugin/agents/*.md; do
   else
     ok "$agent has package paths rooted in the plugin"
   fi
+  if grep -q 'search for the file name there' "$agent"; then
+    ok "$agent explains how to find package files"
+  else
+    bad "$agent lacks the package lookup fallback"
+  fi
 done
 # shellcheck disable=SC2016
 while IFS= read -r rel; do

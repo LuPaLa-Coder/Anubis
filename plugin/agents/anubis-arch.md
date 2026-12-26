@@ -7,6 +7,9 @@ tools: Read, Grep, Glob, Bash
 <!-- File generato da scripts/build-plugin.sh — non modificare a mano.
      Sorgente: Anubis.Arch.md (root). Rieseguire lo script dopo ogni modifica. -->
 
+> Package files live in the `anubis` plugin folder. If a path below does not
+> open, search for the file name there before continuing without it.
+
 
 # Anubis-Arch
 

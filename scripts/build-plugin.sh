@@ -108,6 +108,10 @@ build_agent() {
         echo "<!-- File generato da scripts/build-plugin.sh — non modificare a mano."
         echo "     Sorgente: $1 (root). Rieseguire lo script dopo ogni modifica. -->"
         echo ""
+        # Copilot CLI usa lo stesso plugin ma non sostituisce la variabile.
+        echo "> Package files live in the \`anubis\` plugin folder. If a path below does not"
+        echo "> open, search for the file name there before continuing without it."
+        echo ""
         echo "$body"
     } > "$dest"
 

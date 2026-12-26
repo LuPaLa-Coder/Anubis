@@ -1,7 +1,7 @@
 {
   "name": "anubis",
   "description": "Anubis Agent Suite — review tecnica .NET, security pipeline Azure DevOps, governance architetturale, performance runtime, sostenibilità cloud e analisi dello spazio degli stati",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "author": {
     "name": "LuPaLa-Coder"
   },
