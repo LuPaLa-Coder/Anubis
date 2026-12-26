@@ -185,6 +185,24 @@ for skill in Anubis.agent.md Anubis.devops.md Anubis.Arch.md Anubis.Runtime.md A
   fi
 done
 
+head "Gate 15 — Plugin agents: no imposed model, resolvable package paths"
+for agent in plugin/agents/*.md; do
+  if sed -n '2,/^---$/p' "$agent" | grep -q '^model:'; then
+    bad "$agent imposes a model (the user chooses it)"
+  else
+    ok "$agent does not impose a model"
+  fi
+  if grep -qE '(^|[^A-Za-z0-9_./}-])(references|schemas|examples)/' "$agent"; then
+    bad "$agent has package paths relative to the working directory"
+  else
+    ok "$agent has package paths rooted in the plugin"
+  fi
+done
+# shellcheck disable=SC2016
+while IFS= read -r rel; do
+  if [[ -e "plugin/$rel" ]]; then ok "plugin/$rel exists"; else bad "plugin/$rel missing"; fi
+done < <(grep -rhoE '\$\{CLAUDE_PLUGIN_ROOT\}/[A-Za-z0-9._/-]+\.(md|json)' plugin/agents | sed 's#^[^}]*}/##' | sort -u)
+
 head "Result"
 printf '  passed: %d   failed: %d\n' "$PASS" "$FAIL"
 if [[ "$FAIL" -eq 0 ]]; then printf '\n\033[0;32mREGRESSION OK\033[0m\n'; exit 0; fi

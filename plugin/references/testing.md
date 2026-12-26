@@ -87,6 +87,18 @@ Pattern catalogue for `Anubis`. Family: `ANB-TEST`. Evidence First applies.
 - **Remediation**: inject `TestContext` via the constructor.
 - **Verification**: code review.
 
+## ANB-TEST-011 — Test certifies wrong behaviour
+
+- **Detection**: an assertion that matches the implementation but contradicts the
+  specification, the framework documentation or the test's own name.
+- **Evidence Required**: the assertion and the source that contradicts it.
+- **Typical Impact**: the suite stays green and protects the defect; for
+  security rules it certifies a protection that does not exist.
+- **Possible Severity**: that of the defect it hides.
+- **False Positives**: documented, intentional deviations.
+- **Remediation**: fix the expected value first, see the test fail, then fix the code.
+- **Verification**: the corrected test fails on the old code and passes on the new.
+
 ## ANB-TEST-010 — High CRAP score
 
 - **Detection**: methods with high cyclomatic complexity and low coverage.

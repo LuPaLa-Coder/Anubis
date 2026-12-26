@@ -54,7 +54,7 @@ TOOLS=(
 
 mkdir -p "$AGENTS_DIR"
 
-# Estrae un campo scalare (name|description|model) dal frontmatter YAML del file sorgente.
+# Estrae un campo scalare (name|description) dal frontmatter YAML del file sorgente.
 frontmatter_field() {
     local file="$1" field="$2"
     awk -v field="$field" '
@@ -84,12 +84,14 @@ body_of() {
 
 build_agent() {
     local src="$ROOT/$1" dest="$AGENTS_DIR/$2" tools="$3"
-    local name description model body
+    local name description body
 
     name=$(frontmatter_field "$src" "name")
     description=$(frontmatter_field "$src" "description")
-    model=$(frontmatter_field "$src" "model")
-    body=$(body_of "$src")
+    # I file del plugin non stanno nella cartella di lavoro: con un percorso
+    # relativo l'agente non li trova. Claude Code risolve la variabile nel corpo.
+    body=$(body_of "$src" |
+        sed -E 's#(^|[^A-Za-z0-9_./-])(references|schemas|examples)/#\1${CLAUDE_PLUGIN_ROOT}/\2/#g')
 
     if [[ -z "$name" || -z "$description" ]]; then
         echo -e "${RED}✗${NC} frontmatter incompleto in $src (name/description mancante)" >&2
@@ -100,7 +102,6 @@ build_agent() {
         echo "---"
         echo "name: ${name}"
         echo "description: \"${description}\""
-        [[ -n "$model" ]] && echo "model: ${model}"
         [[ -n "$tools" ]] && echo "tools: ${tools}"
         echo "---"
         echo ""
